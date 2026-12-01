@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>З Днем Народження!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #16a34a;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    h1 {
+      position: relative;
+      z-index: 2;
+      color: #ffffff;
+      font-size: clamp(2.2rem, 7vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    canvas#heartsCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="heartsCanvas"></canvas>
+  <div class="scene">
+    <h1>З Днем Народження!</h1>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("heartsCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      let clickCount = 0;
+      let heartsActive = false;
+      const hearts = [];
+      let spawnTimer = 0;
+      let animId = null;
+
+      function drawHeart(x, y, size, alpha, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = "#ff4d6d";
+
+        ctx.beginPath();
+        const topCurveHeight = size * 0.3;
+        ctx.moveTo(0, topCurveHeight);
+        ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+        ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.2, 0, size);
+        ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.2, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+        ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function spawnHeart() {
+        const size = Math.random() * 22 + 16;
+        hearts.push({
+          x: Math.random() * canvas.width,
+          y: canvas.height + size,
+          vy: Math.random() * 2.2 + 1.8,
+          vx: (Math.random() - 0.5) * 1.1,
+          swayPhase: Math.random() * Math.PI * 2,
+          swaySpeed: Math.random() * 0.03 + 0.015,
+          size,
+          rotation: (Math.random() - 0.5) * 0.35,
+          vRot: (Math.random() - 0.5) * 0.015,
+          alpha: 1
+        });
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (heartsActive) {
+          spawnTimer++;
+          if (spawnTimer % 6 === 0) {
+            spawnHeart();
+          }
+        }
+
+        for (let i = hearts.length - 1; i >= 0; i--) {
+          const h = hearts[i];
+          h.swayPhase += h.swaySpeed;
+          h.x += h.vx + Math.sin(h.swayPhase) * 0.8;
+          h.y -= h.vy;
+          h.rotation += h.vRot;
+
+          if (h.y < canvas.height * 0.25) {
+            h.alpha -= 0.012;
+          }
+
+          drawHeart(h.x, h.y, h.size, h.alpha, h.rotation);
+
+          if (h.y < -h.size * 2 || h.alpha <= 0) {
+            hearts.splice(i, 1);
+          }
+        }
+
+        if (heartsActive || hearts.length > 0) {
+          animId = requestAnimationFrame(loop);
+        } else {
+          animId = null;
+        }
+      }
+
+      document.addEventListener("click", () => {
+        clickCount++;
+        if (clickCount >= 4) {
+          heartsActive = true;
+          for (let i = 0; i < 10; i++) {
+            spawnHeart();
+          }
+          if (!animId) {
+            animId = requestAnimationFrame(loop);
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
